@@ -1,11 +1,13 @@
 package com.SportsSpherePortal.Entity;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.fasterxml.jackson.annotation.JsonManagedReference;
 import com.fasterxml.jackson.annotation.JsonBackReference;
+import com.fasterxml.jackson.annotation.JsonManagedReference;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import lombok.*;
-import java.util.*;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Getter
@@ -14,44 +16,41 @@ import java.util.*;
 @NoArgsConstructor
 @Table(name = "facilities")
 public class Facility {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Column(nullable = false)
     private String name;
-    private String sportsType;
+
     private String location;
+
     @Column(length = 500)
     private String description;
+
     @Column(name = "is_active")
     private boolean isActive = true;
 
-    @ManyToOne
-    @JoinColumn(name = "coordinator_id")
+    // 🔑 Foreign Key to Sport
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "sport_id", nullable = false)
+    @JsonBackReference(value = "sport-facilities")
+    private Sport sport;
 
-    private User coordinator;
+    // ADD THIS METHOD:
+    @JsonProperty("sportId") // This ensures "sportId" appears in your JSON
+    public Long get_SportId() {
+        return sport != null ? sport.getId() : null;
+    }
 
-    @ManyToMany
-    @JoinTable(
-            name = "facility_members",
-            joinColumns = @JoinColumn(name = "facility_id"),
-            inverseJoinColumns = @JoinColumn(name = "user_id")
-    )
-
-    private List<User> members = new ArrayList<>();
-
-
-    // --- Relationships ---
+    // Court slots for facility
     @OneToMany(mappedBy = "facility", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonManagedReference(value = "facility-slots")
     private List<CourtSlot> slots = new ArrayList<>();
 
+    // Bookings for facility
     @OneToMany(mappedBy = "facility", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonManagedReference(value = "facility-bookings")
     private List<Booking> bookings = new ArrayList<>();
-
-    // announcements for this facility (optional, mapped)
-    @OneToMany(mappedBy = "facility", cascade = CascadeType.ALL, orphanRemoval = true)
-    @JsonManagedReference(value = "facility-announcements")
-    private List<Announcement> announcements = new ArrayList<>();
-
 }

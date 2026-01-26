@@ -111,6 +111,17 @@ public class AuthController {
         return ResponseEntity.ok(users);
     }
 
+    @GetMapping("/user/coordinators")
+    public ResponseEntity<List<User>> getCoordinatorUsers() {
+        List<User> users = authService.getAllCoordinatorUsers();
+
+        if (users.isEmpty()) {
+            return ResponseEntity.noContent().build();
+        }
+
+        return ResponseEntity.ok(users);
+    }
+
 
     //Verify user by password
     @PostMapping("/user/{id}/verify-password")

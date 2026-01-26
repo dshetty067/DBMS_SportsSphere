@@ -2,9 +2,9 @@ package com.SportsSpherePortal.Entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
-import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.*;
 import lombok.*;
+
 import java.util.*;
 
 @Entity
@@ -14,32 +14,50 @@ import java.util.*;
 @NoArgsConstructor
 @Table(name = "users")
 public class User {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
     private String name;
+
     @Column(unique = true, nullable = false)
     private String email;
+
     private String password;
-    private String role; // "student" or "admin" or "coordinator"
+
+    private String role; // student | admin | coordinator
+
     private String gender;
+
     @Column(name = "USN")
     private String usn;
+
     private String department;
+
     @Column(name = "academic_year")
     private String academicYear;
+
     @Column(name = "wallet_balance")
     private Double walletBalance = 0.0;
+
     @Column(columnDefinition = "JSON")
-    private String sportsInterested; // JSON list as string
+    private String sportsInterested;
+
     @Column(columnDefinition = "JSON")
-    private String notifications = "[]";  // default empty JSON array
+    private String notifications = "[]";
+
     @Column(name = "created_at")
     private Date createdAt = new Date();
+
     @Column(name = "updated_at")
     private Date updatedAt = new Date();
 
+    @Transient
+    private String captchaToken;
+
     // --- Relationships ---
+
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonManagedReference(value = "user-bookings")
     private List<Booking> bookings = new ArrayList<>();
@@ -48,20 +66,23 @@ public class User {
     @JsonManagedReference(value = "user-rentals")
     private List<EquipmentRental> equipmentRentals = new ArrayList<>();
 
-    // membership many-to-many (inverse)
+    // 🟢 Sports the user is a member of
     @ManyToMany(mappedBy = "members")
     @JsonIgnore
-    private List<Facility> facilities = new ArrayList<>();
+    private List<Sport> sports = new ArrayList<>();
 
-
-
-    // coordinating facilities one-to-many
+    // 🟢 Sports the user coordinates
     @OneToMany(mappedBy = "coordinator")
     @JsonIgnore
-    private List<Facility> coordinatingFacilities = new ArrayList<>();
+    private List<Sport> coordinatingSports = new ArrayList<>();
 
-    // One-to-one optional health profile (student can have one profile)
-    @OneToOne(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    // Optional health profile
+    @OneToOne(
+            mappedBy = "user",
+            cascade = CascadeType.ALL,
+            orphanRemoval = true,
+            fetch = FetchType.LAZY
+    )
     @JsonManagedReference(value = "user-health")
     private HealthProfile healthProfile;
 }

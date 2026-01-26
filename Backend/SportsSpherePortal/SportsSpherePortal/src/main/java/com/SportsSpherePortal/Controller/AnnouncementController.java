@@ -1,10 +1,6 @@
 package com.SportsSpherePortal.Controller;
 
 import com.SportsSpherePortal.Entity.Announcement;
-import com.SportsSpherePortal.Entity.Facility;
-import com.SportsSpherePortal.Entity.User;
-import com.SportsSpherePortal.Repository.FacilityRepository;
-import com.SportsSpherePortal.Repository.UserRepository;
 import com.SportsSpherePortal.Service.AnnouncementService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -20,69 +16,60 @@ public class AnnouncementController {
 
     @Autowired
     private AnnouncementService announcementService;
-    @Autowired
-    private FacilityRepository facilityRepository;
-    @Autowired
-    private UserRepository userRepository;
 
-    // Request body DTO for cleaner controller method (recommended practice)
+    // DTO
     public static class CreateAnnouncementRequest {
-        public Long facilityId;
+        public Long sportId;
         public Long senderId;
         public String title;
         public String message;
     }
 
-    /**
-     * Endpoint to create a new announcement and notify members.
-     * Requires facilityId, senderId, title, and message.
-     */
-    @PostMapping
-    public ResponseEntity<?> createAnnouncement(@RequestBody CreateAnnouncementRequest request) {
+    // CREATE ANNOUNCEMENT (SPORT LEVEL)
+    @PostMapping("/create")
+    public ResponseEntity<?> createAnnouncement(
+            @RequestBody CreateAnnouncementRequest request
+    ) {
         try {
-            Facility facility=facilityRepository.findById(request.facilityId).orElse(null);
-            request.senderId=facility.getCoordinator().getId();
-            // Basic validation check
-            if (request.facilityId == null || request.senderId == null ||
-                    request.title == null || request.message == null) {
+            if (request.sportId == null ||
+                    request.senderId == null ||
+                    request.title == null ||
+                    request.message == null) {
+
                 return new ResponseEntity<>("Missing required fields.", HttpStatus.BAD_REQUEST);
             }
 
-            Announcement newAnnouncement = announcementService.createAnnouncement(
-                    request.facilityId,
+            Announcement a = announcementService.createAnnouncement(
+                    request.sportId,
                     request.senderId,
                     request.title,
                     request.message
             );
-            return new ResponseEntity<>(newAnnouncement, HttpStatus.CREATED);
+
+            return new ResponseEntity<>(a, HttpStatus.CREATED);
 
         } catch (NoSuchElementException e) {
-            // Handle cases where Facility or Sender (User) is not found
             return new ResponseEntity<>(e.getMessage(), HttpStatus.NOT_FOUND);
         } catch (Exception e) {
-            // Generic error handling for other exceptions
             e.printStackTrace();
-            return new ResponseEntity<>("An internal server error occurred while creating the announcement.", HttpStatus.INTERNAL_SERVER_ERROR);
+            return new ResponseEntity<>(
+                    "Error while creating announcement",
+                    HttpStatus.INTERNAL_SERVER_ERROR
+            );
         }
     }
 
-    @GetMapping("/facility/{facilityId}")
-    public ResponseEntity<List<Announcement>> getAnnouncementsByFacility(@PathVariable Long facilityId) {
+    // GET ANNOUNCEMENTS BY SPORT
+    @GetMapping("/sport/{sportId}")
+    public ResponseEntity<List<Announcement>> getAnnouncementsBySport(
+            @PathVariable Long sportId
+    ) {
         try {
-            List<Announcement> announcements = announcementService.getAnnouncementsByFacilityId(facilityId);
-
-            if (announcements.isEmpty()) {
-                // Return 204 No Content or 200 OK with empty list if the facility exists but has no announcements
-                return ResponseEntity.ok(announcements);
-            }
-            return ResponseEntity.ok(announcements);
-
+            return ResponseEntity.ok(
+                    announcementService.getAnnouncementsBySportId(sportId)
+            );
         } catch (NoSuchElementException e) {
-            // Handle case where Facility is not found
-            return new ResponseEntity<>(null, HttpStatus.NOT_FOUND);
-        } catch (Exception e) {
-            e.printStackTrace();
-            return new ResponseEntity<>(null, HttpStatus.INTERNAL_SERVER_ERROR);
+            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
         }
     }
 }

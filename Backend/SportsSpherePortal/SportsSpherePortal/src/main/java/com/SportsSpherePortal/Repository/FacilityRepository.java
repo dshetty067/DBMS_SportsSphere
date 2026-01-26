@@ -10,7 +10,5 @@ import java.util.List;
 
 @Repository
 public interface FacilityRepository extends JpaRepository<Facility,Long> {
-    @Query("SELECT DISTINCT f.sportsType FROM Facility f")
-    List<String> findAllDistinctSportsTypes();
-
+    List<Facility> findBySportId(Long sportId);
 }

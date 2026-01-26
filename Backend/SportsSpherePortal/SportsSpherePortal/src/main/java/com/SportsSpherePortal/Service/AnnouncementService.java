@@ -2,7 +2,7 @@ package com.SportsSpherePortal.Service;
 
 import com.SportsSpherePortal.Entity.*;
 import com.SportsSpherePortal.Repository.*;
-import com.fasterxml.jackson.databind.*;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,138 +18,162 @@ public class AnnouncementService {
     private AnnouncementRepository announcementRepository;
 
     @Autowired
-    private FacilityRepository facilityRepository;
+    private SportRepository sportRepository;
 
     @Autowired
     private UserRepository userRepository;
 
     @Autowired
-    private EmailService emailService; // <-- Inject the EmailService
+    private EmailService emailService;
+
     @Autowired
     private ObjectMapper mapper;
 
-    /**
-     * Helper method to format the email message for a new announcement.
-     */
-
-    private String formatAnnouncementEmailBody(Announcement announcement) {
-        String body = String.format(
-                "Hello!\n\n" +
-                        "A new announcement has been posted for the facility **%s**.\n\n" +
-                        "**Title:** %s\n" +
-                        "**Message:** \n%s\n\n" +
-                        "**Sender:** %s\n" +
-                        "**Date:** %s\n\n" +
-                        "Please log in to the SportsSphere Portal for more details.\n\n" +
-                        "Thank you!",
-                announcement.getFacility().getName(),
-                announcement.getTitle(),
-                announcement.getMessage(),
-                announcement.getSender().getName(), // Assuming you use 'name' instead of 'firstName' and 'lastName' based on User entity
-                announcement.getCreatedAt().toString()
-        );
-        return body;
-    }
+    // ---------------- CREATE ANNOUNCEMENT ----------------
 
     @Transactional
-    public Announcement createAnnouncement(Long facilityId, Long senderId, String title, String message) {
-        Facility facility = facilityRepository.findById(facilityId).orElseThrow(() -> new NoSuchElementException("Facility not found"));
-        User sender = userRepository.findById(senderId).orElseThrow(() -> new NoSuchElementException("Sender not found"));
+    public Announcement createAnnouncement(
+            Long sportId,
+            Long senderId,
+            String title,
+            String message
+    ) {
+        Sport sport = sportRepository.findById(sportId)
+                .orElseThrow(() -> new NoSuchElementException("Sport not found"));
+
+        User sender = userRepository.findById(senderId)
+                .orElseThrow(() -> new NoSuchElementException("Sender not found"));
 
         Announcement a = new Announcement();
-        a.setFacility(facility);
+        a.setSport(sport);
         a.setSender(sender);
         a.setTitle(title);
         a.setMessage(message);
         a.setCreatedAt(new Date());
+
         a = announcementRepository.save(a);
 
-        // Get members for both notification push and email
-        List<User> members = facility.getMembers();
-
-        // Prepare email components
-        String emailSubject = "[Announcement] New message from " + facility.getName() + ": " + title;
-        String emailBody = formatAnnouncementEmailBody(a);
-
-        for (User member : members) {
-            // 1. Push a notification to each member's notifications JSON
-            try {
-                // --- FIX STARTS HERE: Use ArrayNode for robust JSON array manipulation ---
-                String existingNotificationsString = member.getNotifications();
-                ArrayNode arr;
-
-                if (existingNotificationsString == null || existingNotificationsString.trim().isEmpty() || existingNotificationsString.equals("[]")) {
-                    arr = mapper.createArrayNode();
-                } else {
-                    // Read the existing JSON string directly as an ArrayNode
-                    arr = (ArrayNode) mapper.readTree(existingNotificationsString);
-                }
-
-                // Create the new notification ObjectNode
-                ObjectNode note = mapper.createObjectNode();
-                note.put("type", "announcement");
-                note.put("facilityId", facility.getId());
-                note.put("facilityName", facility.getName());
-                note.put("announcementId", a.getId());
-                note.put("title", title);
-                note.put("message", message);
-                note.put("createdAt", a.getCreatedAt().getTime());
-                note.put("seen", false);
-
-                arr.insert(0, note); // Add the new node to the front
-
-                // Save the updated JSON string
-                member.setNotifications(arr.toString());
-                member.setUpdatedAt(new Date());
-                userRepository.save(member);
-                // --- FIX ENDS HERE ---
-
-            } catch (Exception ex) {
-                // log error but continue
-                System.err.println("Error processing notification for user " + member.getId());
-                ex.printStackTrace();
-            }
-
-            // 2. Send Email Notification
-            try {
-                emailService.sendEmail(member.getEmail(), emailSubject, emailBody);
-            } catch (Exception e) {
-                // Log email error, but don't prevent the announcement from being created
-                System.err.println("Failed to send announcement email to " + member.getEmail());
-                e.printStackTrace();
-            }
-        }
+        notifySportMembers(sport, a);
 
         return a;
     }
 
-    public List<Announcement> getAnnouncementsByFacilityId(Long facilityId) {
-        // Check if the facility exists before querying for announcements
-        if (!facilityRepository.existsById(facilityId)) {
-            throw new NoSuchElementException("Facility with ID " + facilityId + " not found.");
+    // ---------------- GET ANNOUNCEMENTS ----------------
+
+    public List<Announcement> getAnnouncementsBySportId(Long sportId) {
+        if (!sportRepository.existsById(sportId)) {
+            throw new NoSuchElementException("Sport not found");
         }
 
-        // Use the repository method to fetch announcements by facility ID, ordered by date.
-        return announcementRepository.findByFacilityIdOrderByCreatedAtDesc(facilityId);
+        return announcementRepository
+                .findBySportIdOrderByCreatedAtDesc(sportId);
     }
+
+    // ---------------- NOTIFICATION + EMAIL ----------------
+
+    private void notifySportMembers(Sport sport, Announcement a) {
+
+        String emailSubject =
+                "[Announcement] " + sport.getName() + " – " + a.getTitle();
+
+        String emailBody = formatAnnouncementEmailBody(a);
+
+        for (User member : sport.getMembers()) {
+
+            // --- PUSH NOTIFICATION ---
+            try {
+                ArrayNode arr;
+
+                if (member.getNotifications() == null ||
+                        member.getNotifications().equals("[]")) {
+
+                    arr = mapper.createArrayNode();
+                } else {
+                    arr = (ArrayNode) mapper.readTree(member.getNotifications());
+                }
+
+                ObjectNode note = mapper.createObjectNode();
+                note.put("type", "announcement");
+                note.put("sportId", sport.getId());
+                note.put("sportName", sport.getName());
+                note.put("announcementId", a.getId());
+                note.put("title", a.getTitle());
+                note.put("message", a.getMessage());
+                note.put("createdAt", a.getCreatedAt().getTime());
+                note.put("seen", false);
+
+                arr.insert(0, note);
+
+                member.setNotifications(arr.toString());
+                member.setUpdatedAt(new Date());
+                userRepository.save(member);
+
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+
+            // --- EMAIL ---
+            try {
+                emailService.sendEmail(
+                        member.getEmail(),
+                        emailSubject,
+                        emailBody
+                );
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
+    }
+
+    // ---------------- EMAIL FORMAT ----------------
+
+    private String formatAnnouncementEmailBody(Announcement a) {
+        return String.format(
+                "Hello!\n\n" +
+                        "A new announcement has been posted for the sport: %s\n\n" +
+                        "Title: %s\n\n" +
+                        "Message:\n%s\n\n" +
+                        "Sender: %s\n" +
+                        "Date: %s\n\n" +
+                        "Please login to SportsSphere Portal.\n",
+                a.getSport().getName(),
+                a.getTitle(),
+                a.getMessage(),
+                a.getSender().getName(),
+                a.getCreatedAt()
+        );
+    }
+
+    // ---------------- MARK NOTIFICATION SEEN ----------------
 
     @Transactional
     public void markNotificationSeen(Long userId, Long announcementId) {
-        User user = userRepository.findById(userId).orElseThrow();
+
+        User user = userRepository.findById(userId)
+                .orElseThrow();
+
         try {
-            List<ObjectNode> arr = mapper.readValue(user.getNotifications(), mapper.getTypeFactory().constructCollectionType(List.class, ObjectNode.class));
+            ArrayNode arr =
+                    (ArrayNode) mapper.readTree(user.getNotifications());
+
             boolean changed = false;
-            for (ObjectNode n : arr) {
-                if (n.has("announcementId") && n.get("announcementId").asLong() == announcementId) {
+
+            for (int i = 0; i < arr.size(); i++) {
+                ObjectNode n = (ObjectNode) arr.get(i);
+                if (n.has("announcementId") &&
+                        n.get("announcementId").asLong() == announcementId) {
+
                     n.put("seen", true);
                     changed = true;
                 }
             }
+
             if (changed) {
-                user.setNotifications(mapper.writeValueAsString(arr));
+                user.setNotifications(arr.toString());
                 user.setUpdatedAt(new Date());
                 userRepository.save(user);
             }
+
         } catch (Exception e) {
             e.printStackTrace();
         }

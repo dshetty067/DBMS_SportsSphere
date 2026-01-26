@@ -55,5 +55,11 @@ public class AuthService {
         return repo.findByRole("Admin");
     }
 
+    public List<User> getAllCoordinatorUsers() {
+        // The role check is case-sensitive based on your entity definition.
+        // Assuming roles are stored as "Admin", "Student", "Coordinator", etc.
+        return repo.findByRole("Coordinator");
+    }
+
 
 }

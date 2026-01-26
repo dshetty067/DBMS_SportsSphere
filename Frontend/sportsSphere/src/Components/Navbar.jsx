@@ -4,7 +4,8 @@ import { useAuth } from "../AuthContext";
 import { FaArrowLeft } from "react-icons/fa"; // You might need to install 'react-icons' for this, or use a simple '<'
 
 const navItemsIfLoggedIn = [
-  { name: "Facilities & Sports", link: "/facilities" },
+  { name: "Sports", link: "/sports" },
+  { name: "Facilities", link: "/facilities" },
   { name: "Events", link: "/events" },
   { name: "Equipments", link: "/equipments" }
 ];

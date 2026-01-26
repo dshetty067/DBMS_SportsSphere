@@ -1,63 +1,54 @@
 import React, { useState, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import Navbar from '../Navbar'; // Assuming you have a Navbar component
-import Footer from '../Footer'; // Assuming you have a Footer component
+import Navbar from '../Navbar';
+import Footer from '../Footer';
 
-// Define the base URL for your backend API
-const API_BASE_URL = 'http://localhost:8080/api'; // **UPDATE THIS TO YOUR ACTUAL BACKEND URL**
+const API_BASE_URL = 'http://localhost:8080/api';
 
-// Helper function to format the timestamp
 const formatTimestamp = (timestamp) => {
     if (!timestamp) return 'N/A';
     const date = new Date(timestamp);
-    return date.toLocaleString(); // Use the local string format for readability
+    return date.toLocaleString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+    });
 };
 
-
-
 const GetAnnouncement = () => {
-    // Get facilityId from the URL path (e.g., /facilities/1/announcements)
-    const { facilityId } = useParams();
+    const { sportId } = useParams();
+    const navigate = useNavigate();
     
-    // State to hold the fetched announcements
     const [announcements, setAnnouncements] = useState([]);
-    
-    // State for loading and error messages
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState(null);
-    const [facilityName, setFacilityName] = useState(`Facility ${facilityId}`);
+    const [sportName, setSportName] = useState("");
 
-    // Function to fetch facility name (optional)
-    const fetchFacilityName = async (id) => {
+    // --- Fetch Sport Details (to get the Name) ---
+    const fetchSportDetails = async (id) => {
         const token = localStorage.getItem('token');
         const config = { headers: { 'Authorization': `Bearer ${token}` } };
         try {
-            const response = await axios.get(`${API_BASE_URL}/facilities/get/${id}`, config);
-            setFacilityName(response.data.sportsType || `Facility ${id}`);
+            const response = await axios.get(`${API_BASE_URL}/sports/get/${id}`, config);
+            setSportName(response.data.name);
         } catch (err) {
-            console.error("Could not fetch facility name:", err);
-            setFacilityName(`Facility ${id} (Name Unavailable)`);
+            console.error("Could not fetch sport details:", err);
+            setSportName("Unknown Sport");
         }
     };
 
-
-    // Function to fetch announcements
     useEffect(() => {
-        if (!facilityId) {
-            setError('Missing Facility ID in URL.');
+        if (!sportId) {
+            setError('Missing Sport ID in URL.');
             setIsLoading(false);
             return;
         }
 
-        // Fetch facility name concurrently
-        fetchFacilityName(facilityId);
-
-        const fetchAnnouncements = async () => {
+        const fetchData = async () => {
             const token = localStorage.getItem('token');
-            // Ensure facilityId is treated as a number in the path variable
-            const url = `${API_BASE_URL}/announcements/facility/${facilityId}`;
-            
             const config = {
                 headers: {
                     'Authorization': `Bearer ${token}`,
@@ -66,15 +57,21 @@ const GetAnnouncement = () => {
             };
 
             try {
-                const response = await axios.get(url, config);
-                setAnnouncements(response.data);
+                setIsLoading(true);
+                // Fetch Sport Name and Announcements concurrently
+                await Promise.all([
+                    fetchSportDetails(sportId),
+                    axios.get(`${API_BASE_URL}/announcements/sport/${sportId}`, config).then(res => {
+                        setAnnouncements(res.data);
+                    })
+                ]);
                 setError(null);
             } catch (err) {
                 console.error('Error fetching announcements:', err.response || err);
-                if (err.response && err.response.status === 404) {
-                    setError('Facility not found or announcements endpoint is unavailable.');
-                } else if (err.response && (err.response.status === 401 || err.response.status === 403)) {
-                    setError('Authentication failed. Please check your credentials.');
+                if (err.response?.status === 404) {
+                    setError('Sport not found or announcements endpoint is unavailable.');
+                } else if (err.response?.status === 401 || err.response?.status === 403) {
+                    setError('Authentication failed. Please login again.');
                 } else {
                     setError('An unexpected error occurred while connecting to the server.');
                 }
@@ -83,36 +80,35 @@ const GetAnnouncement = () => {
             }
         };
 
-        fetchAnnouncements();
-    }, [facilityId]); // Re-run effect if facilityId changes
+        fetchData();
+    }, [sportId]);
 
-
-    // Render content based on state
     const renderContent = () => {
         if (isLoading) {
             return (
-                <div className="text-indigo-600 text-center py-10 flex items-center justify-center">
-                    <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-indigo-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                    </svg>
-                    Loading announcements...
+                <div className="flex flex-col items-center justify-center py-20 space-y-4">
+                    <div className="w-12 h-12 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin"></div>
+                    <p className="text-gray-500 font-medium italic">Loading announcements...</p>
                 </div>
             );
         }
 
         if (error) {
             return (
-                <div className="p-4 bg-red-100 border border-red-400 text-red-700 rounded-lg text-center mt-6">
-                    🚨 {error}
+                <div className="p-6 bg-red-50 border border-red-200 text-red-700 rounded-2xl text-center mt-6">
+                    <span className="text-2xl block mb-2">⚠️</span>
+                    <p className="font-bold">{error}</p>
+                    <button onClick={() => navigate(-1)} className="mt-4 text-sm underline font-semibold">Go Back</button>
                 </div>
             );
         }
 
         if (announcements.length === 0) {
             return (
-                <div className="p-6 bg-yellow-50 border border-yellow-200 text-yellow-800 rounded-lg text-center mt-6 shadow-md">
-                    No announcements found for {facilityName}.
+                <div className="p-12 bg-white border-2 border-dashed border-gray-200 rounded-3xl text-center mt-6 shadow-sm">
+                    <div className="text-5xl mb-4 text-gray-300">✉️</div>
+                    <h3 className="text-xl font-bold text-gray-700">No Announcements Yet</h3>
+                    <p className="text-gray-400 mt-2">There are currently no updates for the {sportName} team.</p>
                 </div>
             );
         }
@@ -122,20 +118,34 @@ const GetAnnouncement = () => {
                 {announcements.map((announcement) => (
                     <div 
                         key={announcement.id} 
-                        className="bg-white p-6 rounded-xl shadow-lg border-l-4 border-indigo-500 hover:shadow-xl transition duration-300"
+                        className="bg-white p-8 rounded-2xl shadow-md border border-gray-100 hover:shadow-lg transition-all duration-300 group"
                     >
-                        <h2 className="text-2xl font-semibold text-gray-900 mb-2">{announcement.title}</h2>
+                        <div className="flex justify-between items-start mb-4">
+                            <h2 className="text-2xl font-bold text-gray-900 group-hover:text-indigo-600 transition-colors">
+                                {announcement.title}
+                            </h2>
+                            <span className="bg-indigo-50 text-indigo-600 text-[10px] font-bold px-2 py-1 rounded-md uppercase tracking-wider">
+                                Update
+                            </span>
+                        </div>
                         
-                        {/* Sender Info */}
-                        <p className="text-sm text-indigo-600 mb-4">
-                            Posted by: {announcement.sender?.name || 'Unknown Coordinator'} on {formatTimestamp(announcement.createdAt)}
-                        </p>
-
-                        {/* Announcement Message */}
-                        <div className="text-gray-700 whitespace-pre-wrap leading-relaxed border-t border-gray-200 pt-4 mt-4">
-                           {announcement.message}
+                        <div className="flex items-center gap-3 mb-6">
+                            <div className="w-10 h-10 bg-indigo-100 rounded-full flex items-center justify-center text-indigo-700 font-bold">
+                                {announcement.sender?.name?.charAt(0) || "C"}
+                            </div>
+                            <div>
+                                <p className="text-sm font-bold text-gray-800">
+                                    {announcement.sender?.name || 'Team Coordinator'}
+                                </p>
+                                <p className="text-xs text-gray-400">
+                                    {formatTimestamp(announcement.createdAt)}
+                                </p>
+                            </div>
                         </div>
 
+                        <div className="text-gray-600 whitespace-pre-wrap leading-relaxed bg-gray-50 p-5 rounded-xl border border-gray-100 italic">
+                           "{announcement.message}"
+                        </div>
                     </div>
                 ))}
             </div>
@@ -143,20 +153,26 @@ const GetAnnouncement = () => {
     };
 
     return (
-        <>
-        <div className="min-h-screen flex flex-col bg-gray-50 pt-24">
+        <div className="min-h-screen flex flex-col bg-gray-50">
             <Navbar />
-            <div className="container mx-auto p-4 max-w-4xl mt-10 mb-20">
-                <h1 className="text-4xl font-extrabold text-gray-900 mb-8 text-center border-b pb-3">
-                    📢 All Announcements for {facilityName}
-                </h1>
+            <div className="flex-grow container mx-auto px-4 py-32 max-w-3xl">
+                <div className="mb-10 text-center">
+                    <button 
+                        onClick={() => navigate(-1)} 
+                        className="text-indigo-600 text-sm font-bold hover:gap-2 transition-all flex items-center justify-center mx-auto mb-4"
+                    >
+                        ← Back to Team
+                    </button>
+                    <h1 className="text-4xl font-black text-gray-900 tracking-tight">
+                        📢 {sportName} Team Updates
+                    </h1>
+                    <p className="text-gray-500 mt-2">Stay updated with the latest team news and schedule changes.</p>
+                </div>
                 
                 {renderContent()}
-
             </div>
             <Footer />
-            </div>
-        </>
+        </div>
     );
 };
 

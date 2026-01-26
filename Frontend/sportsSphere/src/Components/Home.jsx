@@ -97,15 +97,6 @@ const Home = () => {
                   </span>{" "}
                   View tournaments, team selections, match updates, and receive reminders.
                 </li>
-
-                {/* Smart Timetable */}
-                <li>
-                  🧠{" "}
-                  <span className="font-semibold text-black">
-                    Smart Timetable Integration:
-                  </span>{" "}
-                  Upload your academic timetable and get suggested free-time sports slots.
-                </li>
               </ul>
 
               {/* Button */}

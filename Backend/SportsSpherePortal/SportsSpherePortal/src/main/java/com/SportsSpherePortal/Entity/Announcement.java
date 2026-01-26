@@ -3,6 +3,7 @@ package com.SportsSpherePortal.Entity;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.*;
 import lombok.*;
+
 import java.util.Date;
 
 @Entity
@@ -17,12 +18,11 @@ public class Announcement {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // facility the announcement belongs to
-    @ManyToOne
-    @JoinColumn(name = "facility_id", nullable = false)
-    @JsonBackReference(value = "facility-announcements")
-    private Facility facility;
-
+    // 🔁 Sport the announcement belongs to
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "sport_id", nullable = false)
+    @JsonBackReference(value = "sport-announcements")
+    private Sport sport;
 
     // sender (coordinator or admin)
     @ManyToOne

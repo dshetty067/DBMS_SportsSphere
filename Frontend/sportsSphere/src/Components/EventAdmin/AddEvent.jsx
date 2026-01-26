@@ -7,6 +7,8 @@ import Navbar from "../Navbar";
 const AddEvent = () => {
   const user = getUserFromToken();
   const adminId = user?.id;
+  const [loading, setLoading] = useState(false);
+
 
   const [formData, setFormData] = useState({
     title: "",
@@ -22,48 +24,53 @@ const AddEvent = () => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+const handleSubmit = async (e) => {
+  e.preventDefault();
 
-    if (!adminId) {
-      alert("Admin ID missing in token!");
-      return;
-    }
+  if (!adminId) {
+    alert("Admin ID missing in token!");
+    return;
+  }
 
-    try {
-      const token = localStorage.getItem("token");
+  try {
+    setLoading(true); // 🔄 START LOADING
 
-      const response = await axios.post(
-        `http://localhost:8080/api/events/create/${adminId}`,
-        formData,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-        }
-      );
+    const token = localStorage.getItem("token");
 
-      alert("Event created successfully!");
-      console.log("Created Event:", response.data);
+    const response = await axios.post(
+      `http://localhost:8080/api/events/create/${adminId}`,
+      formData,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+      }
+    );
 
-      setFormData({
-        title: "",
-        description: "",
-        sportType: "",
-        date: "",
-        time: "",
-        venue: "",
-        registrationLink: "",
-      });
-    } catch (err) {
-      console.error("Failed:", err);
-      alert("Failed to create event.");
-    }
-  };
+    alert("Event created successfully!");
+    console.log("Created Event:", response.data);
+
+    setFormData({
+      title: "",
+      description: "",
+      sportType: "",
+      date: "",
+      time: "",
+      venue: "",
+      registrationLink: "",
+    });
+  } catch (err) {
+    console.error("Failed:", err);
+    alert("Failed to create event.");
+  } finally {
+    setLoading(false); // ✅ STOP LOADING
+  }
+};
+
 
   return (
-    <div className="min-h-screen flex flex-col bg-gray-100">
+    <div className="min-h-screen flex flex-col bg-gray-50 pt-24">
 
      <Navbar/>
 
@@ -148,11 +155,16 @@ const AddEvent = () => {
 
             <button
               type="submit"
-              className="w-full bg-blue-600 text-white py-3 rounded-lg hover:bg-blue-700 
-                         transition duration-200 font-semibold"
+              disabled={loading}
+              className={`w-full py-3 rounded-lg font-semibold transition duration-200
+                ${loading
+                  ? "bg-gray-400 cursor-not-allowed"
+                  : "bg-blue-600 hover:bg-blue-700 text-white"
+                }`}
             >
-              Create Event
+              {loading ? "Creating Event..." : "Create Event"}
             </button>
+
           </form>
 
         </div>

@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 
 const Footer = () => {
   return (
@@ -19,9 +20,17 @@ const Footer = () => {
           <div>
             <h3 className="text-lg font-semibold text-gray-800 mb-2">Project</h3>
             <ul className="space-y-1 text-sm text-gray-600">
-              <li><a href="#" className="hover:underline">GitHub Repository</a></li>
-              <li><a href="/#" className="hover:underline">About Page</a></li>
-              <li><a href="/#" className="hover:underline">Contact</a></li>
+              <li><a href="https://github.com/dshetty067/DBMS_SportsSphere" className="hover:underline">GitHub Repository</a></li>
+             <li>
+              <Link to="/about" className="hover:underline">
+                About Page
+              </Link>
+            </li>
+             <li>
+              <Link to="/contact" className="hover:underline">
+                Contact
+              </Link>
+            </li>
             </ul>
           </div>
         </div>

@@ -1,8 +1,15 @@
 package com.SportsSpherePortal.Repository;
+
 import com.SportsSpherePortal.Entity.Announcement;
 import org.springframework.data.jpa.repository.JpaRepository;
-import java.util.List;
+import org.springframework.stereotype.Repository;
 
-public interface AnnouncementRepository extends JpaRepository<Announcement, Long> {
-    List<Announcement> findByFacilityIdOrderByCreatedAtDesc(Long facilityId);
+import java.util.List;
+@Repository
+public interface AnnouncementRepository
+        extends JpaRepository<Announcement, Long> {
+
+    // 🔹 Get all announcements for a sport (latest first)
+    List<Announcement> findBySportIdOrderByCreatedAtDesc(Long sportId);
+
 }

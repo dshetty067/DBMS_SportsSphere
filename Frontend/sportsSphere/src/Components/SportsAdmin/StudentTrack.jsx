@@ -83,7 +83,7 @@ const UpdateHealthForm = ({ profile, studentId, onUpdateSuccess, onCancel }) => 
     // The backend should use this data to update ONLY the non-null fields.
 
     try {
-      const url = `${API_BASE_URL}/facilities/update-health/${studentId}`;
+      const url = `${API_BASE_URL}/sports/update-health/${studentId}`;
       const config = {
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -152,7 +152,7 @@ const UpdateHealthForm = ({ profile, studentId, onUpdateSuccess, onCancel }) => 
 
 const StudentTrack = () => {
   // Extract route parameters
-  const { studentId, facilityId } = useParams();
+  const { studentId, sportId } = useParams();
 
   // State to hold fetched data
   const [healthProfile, setHealthProfile] = useState(null);
@@ -192,7 +192,7 @@ const StudentTrack = () => {
 
         // 2. Fetch Training Sessions (Bookings)
         // Corrected API URL structure based on your controller
-        const bookingsUrl = `${API_BASE_URL}/facilities/${facilityId}/progress/${studentId}`; 
+        const bookingsUrl = `${API_BASE_URL}/sports/${sportId}/progress/${studentId}`; 
         const bookingsResponse = await axios.get(bookingsUrl, config);
         setTrainingSessions(bookingsResponse.data);
         
@@ -204,10 +204,10 @@ const StudentTrack = () => {
       }
     };
 
-    if (studentId && facilityId) {
+    if (studentId && sportId) {
       fetchData();
     }
-  }, [studentId, facilityId]);
+  }, [studentId, sportId]);
 
 
   // Handler for successful update from the form
@@ -270,7 +270,7 @@ const StudentTrack = () => {
     const allSessions = trainingSessions; 
 
     if (allSessions.length === 0) {
-      return <p>No training sessions found for this student/facility.</p>;
+      return <p>No training sessions found for this Student</p>;
     }
 
     // Group bookings by date
@@ -352,7 +352,7 @@ const StudentTrack = () => {
       <>
         <Navbar />
         <div className="p-6 text-center">
-          <p>Loading student track data for Student ID: **{studentId}** and Facility ID: **{facilityId}**...</p>
+          <p>Loading student track data for Student ID: **{studentId}** and Facility ID: **{sportId}**...</p>
         </div>
         <Footer />
       </>

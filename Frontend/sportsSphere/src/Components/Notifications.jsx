@@ -44,6 +44,7 @@ const Notifications = () => {
 
   return (
     <>
+    <div className="min-h-screen bg-gray-50 pt-24">
       <Navbar />
 
       {/* ⭐ Fix navbar overlapping */}
@@ -72,6 +73,7 @@ const Notifications = () => {
             </li>
           ))}
         </ul>
+      </div>
       </div>
 
       <Footer />

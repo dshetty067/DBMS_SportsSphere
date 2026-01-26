@@ -11,7 +11,7 @@ const SignUp = () => {
     name: "",
     email: "",
     password: "",
-    role: "student",
+    role: "Student", // Changed to match your <option> values
     gender: "",
     usn: "",
     department: "",
@@ -20,16 +20,8 @@ const SignUp = () => {
   });
 
   const sportsList = [
-    "Cricket",
-    "Football",
-    "Volleyball",
-    "Basketball",
-    "Throwball",
-    "Badminton",
-    "Athletics",
-    "Swimming",
-    "Kabaddi",
-    "Table Tennis",
+    "Cricket", "Football", "Volleyball", "Basketball", "Throwball",
+    "Badminton", "Athletics", "Swimming", "Kabaddi", "Table Tennis",
   ];
 
   const [loading, setLoading] = useState(false);
@@ -52,35 +44,32 @@ const SignUp = () => {
     }));
   };
 
- const handleSubmit = async (e) => {
-  e.preventDefault();
-  setLoading(true);
-  setMessage({ text: "", type: "" });
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setMessage({ text: "", type: "" });
 
-  try {
-    const res = await axios.post("http://localhost:8080/api/auth/register", {
-      ...formData,
-      sportsInterested: JSON.stringify(formData.sportsInterested),
-    });
+    try {
+      const res = await axios.post("http://localhost:8080/api/auth/register", {
+        ...formData,
+        sportsInterested: JSON.stringify(formData.sportsInterested),
+      });
 
-    // SHOW SUCCESS MESSAGE
-    setMessage({ text: "Registration successful!", type: "success" });
+      setMessage({ text: "Registration successful!", type: "success" });
 
-    // REDIRECT AFTER 1.5 SECONDS
-    setTimeout(() => {
-      navigate("/login");
-    }, 1500);
+      setTimeout(() => {
+        navigate("/login");
+      }, 1500);
 
-  } catch (err) {
-    setMessage({
-      text: err.response?.data || "Registration failed",
-      type: "error",
-    });
-  } finally {
-    setLoading(false);
-  }
-};
-
+    } catch (err) {
+      setMessage({
+        text: err.response?.data || "Registration failed",
+        type: "error",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <>
@@ -93,13 +82,7 @@ const SignUp = () => {
           </h1>
 
           {message.text && (
-            <div
-              className={`mb-6 px-4 py-3 rounded-md text-center ${
-                message.type === "success"
-                  ? "bg-green-100 text-green-700"
-                  : "bg-red-100 text-red-700"
-              }`}
-            >
+            <div className={`mb-6 px-4 py-3 rounded-md text-center ${message.type === "success" ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}>
               {message.text}
             </div>
           )}
@@ -145,6 +128,7 @@ const SignUp = () => {
             >
               <option value="Student">Student</option>
               <option value="Admin">Admin</option>
+              <option value="Coordinator">Coordinator</option>
             </select>
 
             <select
@@ -160,69 +144,79 @@ const SignUp = () => {
               <option value="other">Other</option>
             </select>
 
-            <input
-              type="text"
-              name="usn"
-              placeholder="USN"
-              required
-              value={formData.usn}
-              onChange={handleChange}
-              className="w-full px-4 py-2 border rounded-lg"
-            />
+            {/* CONDITIONAL USN: Only for Students */}
+            {formData.role === "Student" && (
+              <input
+                type="text"
+                name="usn"
+                placeholder="USN"
+                required
+                value={formData.usn}
+                onChange={handleChange}
+                className="w-full px-4 py-2 border rounded-lg"
+              />
+            )}
 
-            <input
-              type="text"
-              name="department"
-              placeholder="Department (CSE, ECE...)"
-              required
-              value={formData.department}
-              onChange={handleChange}
-              className="w-full px-4 py-2 border rounded-lg"
-            />
+            {/* CONDITIONAL DEPARTMENT: Only for Students and Coordinators */}
+            {formData.role !== "Admin" && (
+              <input
+                type="text"
+                name="department"
+                placeholder="Department (CSE, ECE...)"
+                required
+                value={formData.department}
+                onChange={handleChange}
+                className="w-full px-4 py-2 border rounded-lg"
+              />
+            )}
 
-            <input
-              type="text"
-              name="academicYear"
-              placeholder="Academic Year (2023–2027)"
-              required
-              value={formData.academicYear}
-              onChange={handleChange}
-              className="w-full px-4 py-2 border rounded-lg"
-            />
+            {/* CONDITIONAL ACADEMIC YEAR: Only for Students */}
+            {formData.role === "Student" && (
+              <input
+                type="text"
+                name="academicYear"
+                placeholder="Academic Year (2023–2027)"
+                required
+                value={formData.academicYear}
+                onChange={handleChange}
+                className="w-full px-4 py-2 border rounded-lg"
+              />
+            )}
 
-            {/* IMPROVED MULTI-SELECT DROPDOWN */}
-            <div className="relative">
-              <label className="block mb-1 font-semibold">
-                Sports Interested
-              </label>
-
-              <div
-                onClick={() => setDropdownOpen(!dropdownOpen)}
-                className="w-full border rounded-lg px-4 py-2 bg-white cursor-pointer"
-              >
-                {formData.sportsInterested.length > 0
-                  ? formData.sportsInterested.join(", ")
-                  : "Select Sports"}
-              </div>
-
-              {dropdownOpen && (
-                <div className="absolute w-full mt-2 bg-white border rounded-lg shadow-lg z-10 max-h-60 overflow-y-auto">
-                  {sportsList.map((sport) => (
-                    <label
-                      key={sport}
-                      className="flex items-center gap-3 px-4 py-2 hover:bg-gray-100 cursor-pointer"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={formData.sportsInterested.includes(sport)}
-                        onChange={() => toggleSport(sport)}
-                      />
-                      {sport}
-                    </label>
-                  ))}
+            {/* CONDITIONAL SPORTS INTERESTED: Only for Students and Coordinators */}
+            {formData.role !== "Admin" && (
+              <div className="relative">
+                <label className="block mb-1 font-semibold">
+                  Sports Interested
+                </label>
+                <div
+                  onClick={() => setDropdownOpen(!dropdownOpen)}
+                  className="w-full border rounded-lg px-4 py-2 bg-white cursor-pointer"
+                >
+                  {formData.sportsInterested.length > 0
+                    ? formData.sportsInterested.join(", ")
+                    : "Select Sports"}
                 </div>
-              )}
-            </div>
+
+                {dropdownOpen && (
+                  <div className="absolute w-full mt-2 bg-white border rounded-lg shadow-lg z-10 max-h-60 overflow-y-auto">
+                    {sportsList.map((sport) => (
+                      <label
+                        key={sport}
+                        className="flex items-center gap-3 px-4 py-2 hover:bg-gray-100 cursor-pointer"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={formData.sportsInterested.includes(sport)}
+                          onChange={() => toggleSport(sport)}
+                        />
+                        {sport}
+                      </label>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
 
             <button
               type="submit"
