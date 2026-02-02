@@ -15,4 +15,13 @@ public interface CourtSlotRepository extends JpaRepository<CourtSlot,Long> {
     List<CourtSlot> findActiveSlotsByFacility(Long facilityId, String currentTime);
 
     List<CourtSlot> findByFacilityId(Long facilityId);
+
+    @Query("""
+    SELECT COUNT(cs)
+    FROM CourtSlot cs
+    WHERE cs.facility.id = :facilityId
+    AND cs.date BETWEEN :startDate AND :endDate
+""")
+    Long countSlots(Long facilityId, Date startDate, Date endDate);
+
 }

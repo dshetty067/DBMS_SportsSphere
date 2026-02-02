@@ -29,4 +29,22 @@ public interface BookingRepository extends JpaRepository<Booking,Long> {
     );
 
     List<Booking> findByFacilityIdAndUserIdOrderByCreatedAtDesc(Long facilityId, Long studentId);
+
+    @Query("""
+        SELECT COUNT(b)
+        FROM Booking b
+        WHERE b.facility.id = :facilityId
+        AND b.bookingStatus = 'approved'
+        AND b.createdAt BETWEEN :startDate AND :endDate
+    """)
+    Long countBookings(Long facilityId, Date startDate, Date endDate);
+
+    @Query("""
+        SELECT COALESCE(SUM(b.amount), 0)
+        FROM Booking b
+        WHERE b.facility.id = :facilityId
+        AND b.bookingStatus = 'approved'
+        AND b.createdAt BETWEEN :startDate AND :endDate
+    """)
+    Double sumRevenue(Long facilityId, Date startDate, Date endDate);
 }

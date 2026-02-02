@@ -3,16 +3,10 @@ import { useParams } from "react-router-dom";
 import axios from "axios";
 import Navbar from "../Navbar";
 import Footer from "../Footer";
-import { useAuth } from "../../AuthContext";
 
 const ManageSlot = () => {
-  console.log("🎯 ManageSlot component loaded.");
-
   const { facilityId } = useParams();
   const token = localStorage.getItem("token");
-
-  console.log("➡️ facilityId from params:", facilityId);
-  console.log("➡️ token from context:", token);
 
   const [slots, setSlots] = useState([]);
   const [editingSlotId, setEditingSlotId] = useState(null);
@@ -26,55 +20,47 @@ const ManageSlot = () => {
 
   // Fetch slots
   useEffect(() => {
-    console.log("📡 useEffect triggered. Fetching slots…");
-
-    if (!facilityId) {
-      console.error("❌ facilityId is undefined in useEffect!");
-      return;
-    }
+    if (!facilityId) return;
 
     axios
-      .get(`http://localhost:8080/api/courtslots/facility/${facilityId}`, {
+      .get(`http://localhost:8080/api/courtslots/active/facility/${facilityId}`, {
         headers: { Authorization: `Bearer ${token}` },
       })
       .then((res) => {
-        console.log("✅ Slots fetched successfully:", res.data);
         setSlots(res.data);
       })
       .catch((err) => {
         console.error("❌ Error fetching slots:", err);
-        if (err.response) {
-          console.error("Server Response:", err.response.data);
-        }
       });
   }, [facilityId, token]);
 
-  // Delete Slot
-  const handleDelete = async (slotId) => {
-    console.log("🗑️ Deleting slot:", slotId);
+  // Delete Slot (Logic Guard added here)
+  const handleDelete = async (slot) => {
+    // Prevent deletion if status is booked
+    if (slot.status?.toLowerCase() === "booked") {
+      alert("This slot is booked and cannot be deleted.");
+      return;
+    }
 
-    const confirmDelete = window.confirm("Are you sure?");
+    const confirmDelete = window.confirm("Are you sure you want to delete this slot?");
     if (!confirmDelete) return;
 
     try {
-      await axios.delete(
-        `http://localhost:8080/api/courtslots/delete/${slotId}`,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      );
-
-      console.log("✔️ Slot deleted:", slotId);
-
-      setSlots(slots.filter((slot) => slot.id !== slotId));
+      await axios.delete(`http://localhost:8080/api/courtslots/delete/${slot.id}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      setSlots(slots.filter((s) => s.id !== slot.id));
     } catch (err) {
       console.error("❌ Delete failed:", err);
     }
   };
 
-  // Start Editing
+  // Start Editing (Logic Guard)
   const startEdit = (slot) => {
-    console.log("✏️ Editing slot:", slot);
+    if (slot.status?.toLowerCase() === "booked") {
+      alert("This slot is booked and cannot be edited.");
+      return;
+    }
 
     setEditingSlotId(slot.id);
     setEditData({
@@ -88,32 +74,21 @@ const ManageSlot = () => {
 
   // Update Slot
   const handleUpdate = async (slotId) => {
-    console.log("🔄 Updating slot:", slotId, editData);
-
     try {
       const res = await axios.put(
         `http://localhost:8080/api/courtslots/update/${slotId}`,
         editData,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
+        { headers: { Authorization: `Bearer ${token}` } }
       );
-
-      console.log("✔️ Update response:", res.data);
-
       setSlots(slots.map((slot) => (slot.id === slotId ? res.data : slot)));
       setEditingSlotId(null);
     } catch (err) {
       console.error("❌ Update failed:", err);
-      if (err.response) console.error("Server Error:", err.response.data);
     }
   };
 
   return (
     <div className="min-h-screen flex flex-col bg-gray-50 pt-24">
-
-      {console.log("🎨 Rendering ManageSlot UI…")}
-
       <Navbar />
 
       <div className="container mx-auto px-4 py-8 flex-grow">
@@ -121,140 +96,124 @@ const ManageSlot = () => {
           Manage Court Slots
         </h1>
 
-        {console.log("📦 Slots to display:", slots)}
         {slots.length === 0 && (
-  <p className="text-center text-gray-600">No slots available.</p>
-)}
-
+          <p className="text-center text-gray-600">No slots available.</p>
+        )}
 
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {slots.map((slot) => (
-            <div
-              key={slot.id}
-              className="bg-white p-6 shadow-lg rounded-2xl border border-gray-200"
-            >
-              {editingSlotId !== slot.id ? (
-                <>
-                  <h2 className="text-xl font-semibold text-gray-900">
-                    Slot #{slot.id}
-                  </h2>
+          {slots.map((slot) => {
+            const isBooked = slot.status?.toLowerCase() === "booked";
 
-                  <p className="text-gray-600 mt-2">
-                    <b>Date:</b> {slot.date?.slice(0, 10)}
-                  </p>
-                  <p className="text-gray-600">
-                    <b>Time:</b> {slot.startTime} - {slot.endTime}
-                  </p>
-                  <p className="text-gray-600">
-                    <b>Amount:</b> ₹{slot.amount}
-                  </p>
-                  <p className="text-gray-600">
-                    <b>Status:</b> {slot.status}
-                  </p>
+            return (
+              <div
+                key={slot.id}
+                className={`bg-white p-6 shadow-lg rounded-2xl border transition-all ${
+                  isBooked ? "border-red-200 bg-red-50 opacity-90" : "border-gray-200"
+                }`}
+              >
+                {editingSlotId !== slot.id ? (
+                  <>
+                    <div className="flex justify-between items-start">
+                      <h2 className="text-xl font-semibold text-gray-900">
+                        Slot #{slot.id}
+                      </h2>
+                      {isBooked && (
+                        <span className="bg-red-600 text-white text-[10px] font-bold px-2 py-1 rounded uppercase shadow-sm">
+                          Booked
+                        </span>
+                      )}
+                    </div>
 
-                  <div className="mt-4 flex gap-3">
-                    <button
-                      onClick={() => startEdit(slot)}
-                      className="flex-1 bg-blue-600 text-white py-2 rounded-xl hover:bg-blue-700"
-                    >
-                      Update
-                    </button>
+                    <div className="mt-4 space-y-1">
+                      <p className="text-gray-600">
+                        <b>Date:</b> {slot.date?.slice(0, 10)}
+                      </p>
+                      <p className="text-gray-600">
+                        <b>Time:</b> {slot.startTime} - {slot.endTime}
+                      </p>
+                      <p className="text-gray-600">
+                        <b>Amount:</b> ₹{slot.amount}
+                      </p>
+                      <p className={`font-semibold ${isBooked ? "text-red-600" : "text-green-600"}`}>
+                        <b>Status:</b> {slot.status}
+                      </p>
+                    </div>
 
-                    <button
-                      onClick={() => handleDelete(slot.id)}
-                      className="flex-1 bg-red-600 text-white py-2 rounded-xl hover:bg-red-700"
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <h2 className="text-xl font-semibold text-gray-900 mb-4">
-                    Edit Slot #{slot.id}
-                  </h2>
+                    <div className="mt-6 flex gap-3">
+                      {/* Update Button Logic */}
+                      <button
+                        onClick={() => startEdit(slot)}
+                        disabled={isBooked}
+                        className={`flex-1 py-2 rounded-xl font-medium transition-colors ${
+                          isBooked 
+                          ? "bg-gray-300 text-gray-500 cursor-not-allowed" 
+                          : "bg-blue-600 text-white hover:bg-blue-700"
+                        }`}
+                      >
+                        Update
+                      </button>
 
+                      {/* Delete Button Logic */}
+                      <button
+                        onClick={() => handleDelete(slot)}
+                        disabled={isBooked}
+                        className={`flex-1 py-2 rounded-xl font-medium transition-colors ${
+                          isBooked 
+                          ? "bg-gray-300 text-gray-500 cursor-not-allowed" 
+                          : "bg-red-600 text-white hover:bg-red-700"
+                        }`}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  // ... Edit Mode JSX (remains same as previous)
                   <div className="space-y-3">
+                    <h2 className="text-xl font-semibold text-gray-900 mb-4">Edit Slot #{slot.id}</h2>
                     <input
                       type="date"
                       value={editData.date}
-                      onChange={(e) =>
-                        setEditData({ ...editData, date: e.target.value })
-                      }
+                      onChange={(e) => setEditData({ ...editData, date: e.target.value })}
                       className="w-full border rounded-lg px-3 py-2"
                     />
-
-                    <input
-                      type="time"
-                      value={editData.startTime}
-                      onChange={(e) =>
-                        setEditData({
-                          ...editData,
-                          startTime: e.target.value,
-                        })
-                      }
-                      className="w-full border rounded-lg px-3 py-2"
-                    />
-
-                    <input
-                      type="time"
-                      value={editData.endTime}
-                      onChange={(e) =>
-                        setEditData({
-                          ...editData,
-                          endTime: e.target.value,
-                        })
-                      }
-                      className="w-full border rounded-lg px-3 py-2"
-                    />
-
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        type="time"
+                        value={editData.startTime}
+                        onChange={(e) => setEditData({ ...editData, startTime: e.target.value })}
+                        className="w-full border rounded-lg px-3 py-2"
+                      />
+                      <input
+                        type="time"
+                        value={editData.endTime}
+                        onChange={(e) => setEditData({ ...editData, endTime: e.target.value })}
+                        className="w-full border rounded-lg px-3 py-2"
+                      />
+                    </div>
                     <input
                       type="number"
                       value={editData.amount}
-                      onChange={(e) =>
-                        setEditData({
-                          ...editData,
-                          amount: e.target.value,
-                        })
-                      }
+                      onChange={(e) => setEditData({ ...editData, amount: e.target.value })}
                       className="w-full border rounded-lg px-3 py-2"
-                      placeholder="Amount"
                     />
-
                     <select
                       value={editData.status}
-                      onChange={(e) =>
-                        setEditData({
-                          ...editData,
-                          status: e.target.value,
-                        })
-                      }
+                      onChange={(e) => setEditData({ ...editData, status: e.target.value })}
                       className="w-full border rounded-lg px-3 py-2"
                     >
                       <option value="available">Available</option>
                       <option value="booked">Booked</option>
                     </select>
-
-                    <div className="flex gap-3 mt-3">
-                      <button
-                        onClick={() => handleUpdate(slot.id)}
-                        className="flex-1 bg-green-600 text-white py-2 rounded-xl hover:bg-green-700"
-                      >
-                        Save
-                      </button>
-
-                      <button
-                        onClick={() => setEditingSlotId(null)}
-                        className="flex-1 bg-gray-500 text-white py-2 rounded-xl hover:bg-gray-600"
-                      >
-                        Cancel
-                      </button>
+                    <div className="flex gap-3 mt-4">
+                      <button onClick={() => handleUpdate(slot.id)} className="flex-1 bg-green-600 text-white py-2 rounded-xl hover:bg-green-700">Save</button>
+                      <button onClick={() => setEditingSlotId(null)} className="flex-1 bg-gray-500 text-white py-2 rounded-xl hover:bg-gray-600">Cancel</button>
                     </div>
                   </div>
-                </>
-              )}
-            </div>
-          ))}
+                )}
+              </div>
+            );
+          })}
         </div>
       </div>
 

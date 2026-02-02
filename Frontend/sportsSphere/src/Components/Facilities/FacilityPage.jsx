@@ -109,6 +109,12 @@ const FacilityPage = () => {
                   >
                     Manage Court Slots
                   </button>
+                  <button
+                    onClick={() => navigate(`/facility/${facilityId}/report`)}
+                    className="w-full bg-gray-700 text-white py-2 rounded-xl font-semibold hover:bg-gray-800 transition"
+                  >
+                    Report
+                  </button>
                 </>
               )}
             </div>

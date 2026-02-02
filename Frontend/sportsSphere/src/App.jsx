@@ -31,6 +31,7 @@ import About from "./Components/About";
 import Contact from "./Components/Contact";
 import Sports from "./Components/Sports";
 import SportFacilities from "./Components/Facilities/SportFacilities";
+import FacilityReport from "./Components/Facilities/FacilityReport";
 
 function App() {
   return (
@@ -67,7 +68,8 @@ function App() {
     <Route path="/announcements/:sportId/create" element={<CreateAnnouncement/>}/>
     <Route path="/about" element={<About/>}/>
     <Route path="/contact" element={<Contact/>}/>
-     <Route path="/sports/:sportId/facilities" element={<SportFacilities/>}/>
+    <Route path="/sports/:sportId/facilities" element={<SportFacilities/>}/>
+    <Route path="/facility/:facilityId/report" element={<FacilityReport/>}/>
    </Routes>
    </BrowserRouter>
    </>
